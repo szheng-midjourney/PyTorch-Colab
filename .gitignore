@@ -1,0 +1,10 @@
+.txt
+.venv/
+__pycache__/
+.ipynb_checkpoints/ 
+.vscode/
+*.pyc   
+data/__pycache__/
+data/__init__.py
+data/Modules/__pycache__/
+data/Modules/__init__.py
