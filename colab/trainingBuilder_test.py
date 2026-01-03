@@ -27,17 +27,16 @@ document = f'trainingBuilder_test'
 
 dataprocessor = TrainingBuilder(colfeatures, collabel)
 dataprocessor.setDivisor(F6Base44Interval, F6Base44Min) 
-#dataprocessor.setNumLayers(6)
-num_layers = dataprocessor.getNumLayers()
+dataprocessor.setNumLayers(1)
+layers = dataprocessor.getNumLayers()
 hidden_size = dataprocessor.getHiddenSize()
-
+print(f'num_layers: {layers}, hidden_size: {hidden_size}')
 train_loader, test_loader, X_test, y_test, X_predict= dataprocessor.prepareTrainingData(colfeatures, collabel, rows=4356)
-#x_input = torch.tensor(X_predict, dtype=torch.float64).to(device)  # 明确使用 float32
 predictTensor = torch.DoubleTensor(X_predict).to(device)
-model, criterion, optimizer = dataprocessor.builLstmModel(train_loader, hiddensize=64, num_layers=2, dropout_rate=0.03)
+model, criterion, optimizer = dataprocessor.builLstmModel(train_loader, hiddensize=hidden_size, num_layers=layers, dropout_rate=0.03)
 model.saveTrainedModel(optimizer, 1.0, document)
 epochs = 2000
-train_losses, test_losses = dataprocessor.training(model, epochs, train_loader,test_loader, criterion, optimizer, title='training_test', NumLayers=2)
+train_losses, test_losses = dataprocessor.training(model, epochs, train_loader,test_loader, criterion, optimizer, title='training_test')
 print(f'Training completed. Final train loss: {train_losses[-1]}, Final test loss: {test_losses[-1]}')
 
 dataprocessor.plot_loss_horizontal(train_losses, test_losses)
@@ -56,4 +55,4 @@ predict, raw = dataprocessor.predictUpcoming( model, predictTensor)
 print(f'预测值{predict}')
 print(f'预测相对平均误差：{mean_err}, 预测均方误差：{std}')
 
-dataprocessor.postProcess(document, predict, raw, mean_err, std, num_layers, theseed,hidden_size, mean_err)
+dataprocessor.postProcess(document, predict, raw, mean_err, std, layers, theseed,hidden_size, mean_err)

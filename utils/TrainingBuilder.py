@@ -81,6 +81,7 @@ class TrainingBuilder(DataBuilderRoot):
     # 集成数据生成训练数据全过程
     def prepareTrainingData(self, featureName, label, rows):
         features, labels, dataIds, evaluate = self.buildTrainingData(featureName, label, rows) 
+        print(f'特征数据形状: {features.shape}, 标签数据形状: {labels.shape}, 数据Id: {dataIds}, 评估值: {evaluate} ')
         self.setFeaturesData(features)
         self.setLabelsData(labels)  
         self.setDataIds(dataIds)  
@@ -102,7 +103,8 @@ class TrainingBuilder(DataBuilderRoot):
             optimizer = optim.AdamW(model.parameters(), lr=self.learn_rate, weight_decay=1e-4)
             return model, criterion, optimizer
     
-    def training(self, model, epochs, train_loader, test_loader, criterion,optimizer, title, NumLayers): 
+    def training(self, model, epochs, train_loader, test_loader, criterion,optimizer, title): 
+        NumLayers = self.getNumLayers()
         self.epochs =  epochs              
         train_losses = []
         test_losses = []
