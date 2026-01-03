@@ -32,6 +32,7 @@ class TrainingBuilder(DataBuilderRoot):
         labels = labels.reshape(-1,1)      
         dataIds = dataprocessor.read_Id_row('DataId', num_rows=rows)
         evaluate = dataprocessor.Read_AIModel_data(self.label, dataIds)
+        self.setEvaluateId(dataIds)
         self.setFeaturesData(features)
         self.setLabelsData(labels)
         self.setDataIds(dataIds)

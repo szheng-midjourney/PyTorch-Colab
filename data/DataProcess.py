@@ -52,7 +52,8 @@ class DataProcess():
         df = pd.read_csv(dataFile, nrows=Id+1)  
         val = df[label].values.reshape(-1,1).flatten()
         dataLabels = val[-1]
-        return dataLabels
+
+        return dataLabels, Id
     
     def Read_AIModel_data(self, label, Id):
         file_dir = os.path.dirname(os.path.abspath(__file__))

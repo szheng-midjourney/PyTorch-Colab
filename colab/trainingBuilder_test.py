@@ -32,8 +32,8 @@ num_layers = dataprocessor.getNumLayers()
 hidden_size = dataprocessor.getHiddenSize()
 
 train_loader, test_loader, X_test, y_test, X_predict= dataprocessor.prepareTrainingData(colfeatures, collabel, rows=4356)
+#x_input = torch.tensor(X_predict, dtype=torch.float64).to(device)  # 明确使用 float32
 predictTensor = torch.DoubleTensor(X_predict).to(device)
-print(f'预测张量形状：{predictTensor.shape}, | X_predict.shape: {X_predict.shape}')  #预测张量形状：(1, 6)
 model, criterion, optimizer = dataprocessor.builLstmModel(train_loader, hiddensize=64, num_layers=2, dropout_rate=0.03)
 model.saveTrainedModel(optimizer, 1.0, document)
 epochs = 2000
@@ -52,7 +52,7 @@ print(f'训练时间：{training-start}')
 
 print(f'****************** 现在开始预测 **************** ')
 print(f'预测数据：{X_predict}') #For unbatched 2-D input, hx and cx should also be 2-D but got (3-D, 3-D) tensors
-predict, raw = dataprocessor.predictUpcoming( model, X_predict)
+predict, raw = dataprocessor.predictUpcoming( model, predictTensor)
 print(f'预测值{predict}')
 print(f'预测相对平均误差：{mean_err}, 预测均方误差：{std}')
 

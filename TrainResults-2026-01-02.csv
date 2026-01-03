@@ -1,0 +1,2 @@
+,TrainDate,ProgramName,FeatureName,LabelName,TrainEpochs,EvaluateLottoryId,EvaluateVal,PredictValue,Std,MRE,HiddenSize,Num_Layers,LearnRate,Seed,SequenceSize,MAPE
+0,2026-01-02,trainingBuilder_test,"['F1', 'F2', 'F3', 'F4', 'F5', 'F6']",F6Base44,2000,4356,6580172598,[6725545589],0.0156430217149743,0.01440497177182446,64,1,0.0005,2666,8,0.0144

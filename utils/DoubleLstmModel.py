@@ -25,24 +25,45 @@ class DoubleLstmModel(nn.Module):
         self.fc = nn.Linear(hidden_size, num_classes)
 
     def forward(self, x):
-        # 初始化隐藏状态，使用与输入相同的数据类型
-        batch_size = x.shape[0]  # 安全，不会被覆盖
-    
+        # 确保模型权重与输入类型一致
+        if x.dtype == torch.float64:
+            # 将模型权重临时转换为 float64
+            self.double()
+        # 检查维度：如果是 2D，添加 batch 维度
+        if x.dim() == 2:
+            x = x.unsqueeze(0)  # 从 (seq_len, features) 变为 (1, seq_len, features)
+        batch_size = x.shape[0]
+        device = x.device
+        
         h0 = torch.zeros(self.num_layers, batch_size, self.hidden_size, 
-                        dtype=x.dtype, device=x.device)
-        c0 = torch.zeros(self.num_layers, batch_size, self.hidden_size, 
-                        dtype=x.dtype, device=x.device)
-    
-        # h0 = torch.zeros(self.num_layers, x.size(0), self.hidden_size, dtype=x.dtype, device=x.device)
-        # c0 = torch.zeros(self.num_layers, x.size(0), self.hidden_size, dtype=x.dtype, device=x.device)
+                        dtype=x.dtype, device=device)
+        c0 = torch.zeros(self.num_layers, batch_size, self.hidden_size,
+                        dtype=x.dtype, device=device)
+        
         out, _ = self.lstm(x, (h0, c0))
         out = out[:, -1, :]
         out = self.dropout_layer(out)
         out = self.fc(out)
-     
-        # LSTM 前向传播
-        # out, _ = self.lstm(x, (h0, c0))
         return out
+    # def forward(self, x):
+    #     # 初始化隐藏状态，使用与输入相同的数据类型
+    #     batch_size = x.shape[0]  # 安全，不会被覆盖
+    
+    #     h0 = torch.zeros(self.num_layers, batch_size, self.hidden_size, 
+    #                     dtype=x.dtype, device=x.device)
+    #     c0 = torch.zeros(self.num_layers, batch_size, self.hidden_size, 
+    #                     dtype=x.dtype, device=x.device)
+    
+    #     # h0 = torch.zeros(self.num_layers, x.size(0), self.hidden_size, dtype=x.dtype, device=x.device)
+    #     # c0 = torch.zeros(self.num_layers, x.size(0), self.hidden_size, dtype=x.dtype, device=x.device)
+    #     out, _ = self.lstm(x, (h0, c0))
+    #     out = out[:, -1, :]
+    #     out = self.dropout_layer(out)
+    #     out = self.fc(out)
+     
+    #     # LSTM 前向传播
+    #     # out, _ = self.lstm(x, (h0, c0))
+    #     return out
     
     def getDoubleLstmModelNumLayers(self):
         return self.num_layers

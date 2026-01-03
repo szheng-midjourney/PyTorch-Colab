@@ -57,6 +57,12 @@ class DataBuilderRoot:
     def getFeaturesData(self):
         return self.Features
     
+    def getEvaluateId(self):
+        return self.EvaluateId
+    
+    def setEvaluateId(self, evaluateid):
+        self.EvaluateId = evaluateid
+        
     def setFeaturesData(self, features):
         self.Features = features
 
