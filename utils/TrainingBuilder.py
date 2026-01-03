@@ -16,6 +16,8 @@ from .DoubleDataSet import DoubleDataSet
 from torch.utils.data import DataLoader
 from .DataBuilderRoot import DataBuilderRoot
 from .DoubleLstmModel import DoubleLstmModel
+from datetime import datetime
+import pandas as pd
 
 class TrainingBuilder(DataBuilderRoot):
     def __init__(self, featureName, label, epochs=2000, batchsize=32, sequence_size=8, hidden_size=64, numlayers=1, learnrate=0.0005, trainratio=0.8):
@@ -68,7 +70,7 @@ class TrainingBuilder(DataBuilderRoot):
         train_dataset = DoubleDataSet(X, y)
         test_dataset  = DoubleDataSet(X_test, y_test)
         
-        X_predict = X[-1:]  # 取最后一行数据进行预测
+        X_predict = X[-1]  # 取最后一行数据进行预测
         # 要确保 shuffle=False。这样预测数据才能保证一致性                 
         train_loader = DataLoader(train_dataset, batch_size=self.BATCH_SIZE, shuffle=False)
         test_loader  = DataLoader(test_dataset, batch_size=self.BATCH_SIZE, shuffle=False)  
@@ -87,7 +89,7 @@ class TrainingBuilder(DataBuilderRoot):
         return train_loader, test_loader, X_test, y_test, X_predict
 
     # 构建 LSTM 模型
-    def builLstmModel(self, train_loader, hiddensize,num_layers=1, dropout=0.01):      
+    def builLstmModel(self, train_loader, hiddensize,num_layers=1, dropout_rate=0.01):      
             self.hidden_size = hiddensize
             self.NumLayers = num_layers
             
@@ -187,17 +189,14 @@ class TrainingBuilder(DataBuilderRoot):
         else:
             print(f'{model_file} does not exist')  
 
-    # 双精度未来预测
+    # 双精度未来预测. X_predict 必须是二维的 [窗口， 特征数], 因为没有象 Predictor那样批量处理
     def predictUpcoming(self, model, X_predict):
-        model = model.double()
-        
+        model = model.double()        
         prediction =0
         model.eval()
         with torch.no_grad():
             # 准备输入数据
-            X_predict = X_predict.double()
-            outputs = model(X_predict)   # outputs: tensor([[0.7690]], dtype=torch.float64)
-            
+            outputs = model(X_predict)   # outputs: tensor([[0.7690]], dtype=torch.float64)   
             prediction = self.inverse_transform(outputs.numpy()).flatten()        
         return prediction, outputs.numpy()
     
@@ -213,8 +212,33 @@ class TrainingBuilder(DataBuilderRoot):
             print(f'双精度标签值: {doubleval}, 预测双精度值: {raw.flatten()}')
             print(f'双精度相对误差：{realx} %, 测试集相对误差%: {meanErr}')
             
-        print(f'预测的数据：{predict}, 实际值： {winval}, 平均绝对误差(MRE)：{mean_loss}')
-        #self.SaveResuts(document, predict, winval,loss_std, mean_loss,realy,num_layers,seed,hiddenSize, meanErr) 
+        print(f'预测的数据：{predict}, 实际值: {winval}, 平均绝对误差(MRE): {mean_loss}')
+        self.SaveResuts(document, predict, winval,loss_std, mean_loss,realy,num_layers,seed,hiddenSize, meanErr) 
+
+    # 保存训练/测试结果于数据库 document, predict, winval,loss_std, mean_loss,realy,num_layers,seed,hidden_size
+    def SaveResuts(self, modulename, PredictValue, WinningValue, std, mean_loss,relErr, num_layers, seed,hiddenSize,meanErr):        
+        today = datetime.today().strftime("%Y-%m-%d")
+        resultFile = f'TrainResults-{today}.csv'
+        data = [{  # 注意这里的方括号
+            'TrainDate': today,
+            'ProgramName': f'{modulename}',
+            'FeatureName': f'{self.FeatureName}',
+            'LabelName': f'{self.LabelName}',
+            'TrainEpochs': self.epochs,
+            'EvaluateLottoryId': self.getEvaluateId(),
+            'EvaluateVal': WinningValue,
+            'PredictValue': PredictValue,
+            'Std': std,
+            'MRE': mean_loss, 
+            'HiddenSize': hiddenSize,
+            'Num_Layers': num_layers,
+            'LearnRate': self.learn_rate,
+            'Seed': seed,
+            'SequenceSize': self.WindowSize,
+            'MAPE': f'{meanErr:.4f}'
+        }]
+        df = pd.DataFrame(data)
+        df.to_csv(resultFile, mode='w', index=True)
 
     # 图示训练损失
     def plot_loss_horizontal(self, losss, train_loss):

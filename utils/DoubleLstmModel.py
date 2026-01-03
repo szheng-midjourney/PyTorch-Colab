@@ -6,37 +6,42 @@ import os
 import matplotlib.pyplot as plt
 
 class DoubleLstmModel(nn.Module): 
-    def __init__(self, input_size, num_classes=1, hidden_size=64, num_layers=1): 
+    def __init__(self, input_size, num_classes=1, hidden_size=64, num_layers=1, dropout_rate = 0.3): 
         super(DoubleLstmModel, self).__init__()
         self.LearnRate = 0.001
-        self.dropout = 0.3
+        self.dropout_rate = dropout_rate  # 改名为 dropout_rate
         self.num_layers = num_layers
         self.hidden_size = hidden_size
-        # LSTM 层（在多层LSTM之间添加dropout）
-        self.lstm = nn.LSTM(input_size, hidden_size, num_layers, 
-                           batch_first=True, dropout=self.dropout if num_layers > 1 else 0)
         
-        # 额外的 dropout 层
-        self.dropout = nn.Dropout(self.dropout)
+        # LSTM 层
+        self.lstm = nn.LSTM(input_size, hidden_size, num_layers, 
+                           batch_first=True, 
+                           dropout=self.dropout_rate if num_layers > 1 else 0)
+        
+        # Dropout 层
+        self.dropout_layer = nn.Dropout(self.dropout_rate)  # 改名为 dropout_layer
         
         # 全连接层
         self.fc = nn.Linear(hidden_size, num_classes)
 
     def forward(self, x):
         # 初始化隐藏状态，使用与输入相同的数据类型
-        h0 = torch.zeros(self.num_layers, x.size(0), self.hidden_size, dtype=x.dtype, device=x.device)
-        c0 = torch.zeros(self.num_layers, x.size(0), self.hidden_size, dtype=x.dtype, device=x.device)
-        # LSTM 前向传播
+        batch_size = x.shape[0]  # 安全，不会被覆盖
+    
+        h0 = torch.zeros(self.num_layers, batch_size, self.hidden_size, 
+                        dtype=x.dtype, device=x.device)
+        c0 = torch.zeros(self.num_layers, batch_size, self.hidden_size, 
+                        dtype=x.dtype, device=x.device)
+    
+        # h0 = torch.zeros(self.num_layers, x.size(0), self.hidden_size, dtype=x.dtype, device=x.device)
+        # c0 = torch.zeros(self.num_layers, x.size(0), self.hidden_size, dtype=x.dtype, device=x.device)
         out, _ = self.lstm(x, (h0, c0))
-        
-        # 取最后一个时间步的输出
         out = out[:, -1, :]
-        
-        # 应用 dropout
-        out = self.dropout(out)
-        
-        # 全连接层
+        out = self.dropout_layer(out)
         out = self.fc(out)
+     
+        # LSTM 前向传播
+        # out, _ = self.lstm(x, (h0, c0))
         return out
     
     def getDoubleLstmModelNumLayers(self):
